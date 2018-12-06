@@ -1,2 +1,2 @@
-author：symbolspace
-e-mail：symbolspace@outlook.com
+* author：symbolspace
+* e-mail：symbolspace@outlook.com
