@@ -31,8 +31,29 @@ var db = Symbol.Data.Provider.CreateDataContext("mssql2012", connectionOptions);
 ```
 * 查询数据
 ```csharp
-Console.WriteLine("select");
-Console.WriteLine(JSON.ToNiceJSON(db.Find("test", new { name = "xxxxxxxxx" })));
+/* -------- 非泛型 -------- */
+{
+    //单条数据
+    var item = db.Find("test", new { name = "xxxxxxxxx" });
+    Console.WriteLine( JSON.ToNiceJSON( item ) );
+    //查询对象，不进行数据读取操作时，不会实际访问数据库
+    var q = db.FindAll("test", new { name = "xxxxxxxxx" }, new { id = "desc" });
+    Console.WriteLine( JSON.ToNiceJSON( q ) );
+    //可以快速输出List<T>
+    var list = q.ToList();
+    //可以快速取出第一条 db.Find 就是基于它
+    var firstItem = q.FirstOrDefault();
+    
+    //传统SQL用法
+    var q2 = db.CreateQuery("select * from [test] where [name]=@p1 order by [id] desc", "xxxxxxxxx");
+}
+/* ---------- 泛型 -------- */
+{
+    //泛型基本上与非泛型差不多，不同之处是指定实体类
+    var q = db.FindAll<t_sys_User>(new{ age = 25 });
+    //与EF 和 Dapper 不同之处的是，实体类可以不作为表名
+    var q2 = db.FindAll<UserInfo>("t_sys_User", new { age = 25 });
+}
 
 ```
 * 插入数据
@@ -74,13 +95,13 @@ var testId = db.ExecuteScalar<int>("insert into [test]([name]) values(@p1)","xxx
 ```
 * 更新数据
 ```csharp
-//
+//非泛型操作，指定表名
 var count = db.Update(
-    "test", 
-     new {
+    "test",   //表名
+     new {    //更新数据
          name = "fsafhakjshfksjhf",
          count = 88
-     }, new {
+     }, new { //更新目标，相当于 where 条件
          id 
      });
 var updated = (count == 1);
@@ -89,10 +110,12 @@ Console.WriteLine($"update {updated}");
 * 删除数据
 ```csharp
 //匹配规则 类似 mongodb 的规则
-var count = db.Delete("test", new {
-    name = "xxxxxxxxx",          //name为xxxxxxxxx
-    id = "{ '$gt': 200000 }"     //id大于200000，C#语法不支持JSON，但我们支持嵌套JSON语句 :)
-});
+var count = db.Delete(
+    "test",                          //表名
+    new {
+        name = "xxxxxxxxx",          //name为xxxxxxxxx
+        id = "{ '$gt': 200000 }"     //id大于200000，C#语法不支持JSON，但我们支持嵌套JSON语句 :)
+    });
 Console.WriteLine($"delete count={count}");
 
 //也可以使用db.ExecuteNoQuery 执行传统SQL
